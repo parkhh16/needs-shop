@@ -3,7 +3,7 @@
 //   node docs/diagrams/render.mjs erd        # 하나만
 // 폰트: Pretendard가 설치돼 있으면 그대로 쓰고, 없으면 PRETENDARD_DIR(Pretendard-*.otf가 있는 폴더)을 지정한다.
 import { createRequire } from 'node:module';
-import { readdirSync, readFileSync, existsSync } from 'node:fs';
+import { readdirSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -32,14 +32,11 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1100, height: 900 } });
 await page.addInitScript(css => { window.__fontCss = css; }, fontCss);
 for (const name of names) {
-  // <html data-single>이면 테마 구분 없이 한 장만 (예: 영상 썸네일)
-  const single = readFileSync(join(src, `${name}.html`), 'utf8').includes('<html lang="ko" data-single>');
-  for (const theme of single ? ['light'] : ['light', 'dark']) {
+  for (const theme of ['light', 'dark']) {
     await page.goto(pathToFileURL(join(src, `${name}.html`)).href + `?theme=${theme}`);
     await page.waitForFunction(() => window.__drawn === true);
-    // 사진이 들어간 한 장짜리는 JPEG로 (PNG면 1.7MB)
-    const out = join(here, single ? `${name}.jpg` : `${name}.${theme}.png`);
-    await page.locator('#canvas').screenshot(single ? { path: out, type: 'jpeg', quality: 85 } : { path: out, omitBackground: true });
+    const out = join(here, `${name}.${theme}.png`);
+    await page.locator('#canvas').screenshot({ path: out, omitBackground: true });
     console.log('wrote', out);
   }
 }

@@ -7,9 +7,9 @@
 
 **왜 "니즈샵"인가**: 손님이 말하듯 쓴 검색어("5만원 이하 무선 마우스")를 상품과 잇고, 못 찾은 검색어는 판매자에게 등록 추천으로 돌려줍니다. 그렇게 이어진 니즈가 한정된 재고 앞에서 **초과 판매나 이중 결제 없이** 충족되도록 주문·결제를 만들었습니다.
 
-<p align="center">
-  <a href="https://www.youtube.com/watch?v=1IkBI0A2jEk"><img src="docs/diagrams/demo-video.jpg" alt="니즈샵 시연 영상 (YouTube에서 보기)" width="680"></a>
-</p>
+https://github.com/user-attachments/assets/e4958a3f-9128-4b14-ab73-e0391807c92a
+
+88초 시연: 자연어 검색 → 주문·결제 → PG 응답이 늦을 때 "결제 확인 중"과 대사 → 관리자 화면. 전체 영상은 [YouTube](https://www.youtube.com/watch?v=1IkBI0A2jEk)에 있습니다.
 
 > **30초 요약**
 >
