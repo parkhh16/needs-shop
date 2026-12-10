@@ -1,0 +1,15 @@
+# CI(server-env) 전용 덮어쓰기: 앱 이미지 빌드 레이어를 GitHub Actions 캐시에 저장하고 다음 실행에서 꺼내 쓴다.
+# 러너는 매번 새 머신이라 캐시가 없으면 실행마다 Maven Central에서 의존성을 다시 받고, 가끔 429(Too Many Requests)로 실패했다.
+# 빌드 설정(build.gradle, gradle/)이 그대로면 의존성 레이어를 캐시에서 꺼내므로 Maven Central에 가지 않는다.
+#
+# type=gha는 docker-container 빌더(docker/setup-buildx-action)와 Actions 런타임 토큰이 있어야 해서 로컬·서버에서는 쓰지 않는다.
+# ci.yml의 COMPOSE_FILE로 docker-compose.yml 위에 겹쳐 쓴다.
+services:
+  app:
+    build:
+      # mode=max: 최종 이미지에 안 남는 빌드 단계(의존성 레이어)까지 저장한다
+      # ignore-error: 캐시 저장이 실패해도 빌드는 실패로 치지 않는다 (캐시는 속도와 안정성을 위한 것일 뿐)
+      cache_from:
+        - type=gha,scope=needs-shop-app
+      cache_to:
+        - type=gha,scope=needs-shop-app,mode=max,ignore-error=true

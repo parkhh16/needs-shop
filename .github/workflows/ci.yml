@@ -71,8 +71,14 @@ jobs:
     defaults:
       run:
         working-directory: deploy
+    env:
+      # 앱 이미지 빌드 레이어를 Actions 캐시에 저장 (의존성을 실행마다 Maven Central에서 다시 받다가 429로 실패했다)
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
     steps:
       - uses: actions/checkout@v4
+      # type=gha 캐시는 docker-container 빌더와, run 단계에는 보이지 않는 Actions 런타임 토큰이 필요하다
+      - uses: docker/setup-buildx-action@v3
+      - uses: crazy-max/ghaction-github-runtime@v3
       - name: 테스트용 비밀값 (실행마다 새로 만든다)
         run: |
           {
