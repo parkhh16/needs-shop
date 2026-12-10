@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="diagram.css">
+<style>
+  #canvas { height: 700px; }
+  .app { position: absolute; left: 24px; top: 132px; width: 952px; height: 326px; border-radius: 14px;
+         background: var(--surface-2); border: 1.5px solid var(--border); }
+  .app.back { left: 32px; top: 140px; background: var(--surface-2); opacity: .55; }
+  .app h2 { position: absolute; left: 18px; top: 14px; font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .app h2 .sub { font-size: 13px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+  .mod { width: 296px; height: 82px; padding: 11px 14px; }
+  .mod h3 { font-size: 16px; margin-bottom: 3px; }
+  .mod p { font-size: 14px; line-height: 1.42; }
+  .sched { left: 18px; top: 246px; width: 916px; height: 64px; padding: 10px 14px; display: flex; align-items: center; gap: 14px;
+           border-style: dashed; border-color: var(--line); background: transparent; }
+  .sched h3 { font-size: 14.5px; white-space: nowrap; }
+  .sched h3 .sub { display: block; font-size: 12.5px; }
+  .chip { font-size: 13.5px; font-weight: 600; padding: 6px 11px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); white-space: nowrap; }
+  .store { top: 520px; height: 124px; }
+  .store h3 { margin-bottom: 5px; }
+  .store p { font-size: 14px; line-height: 1.5; }
+  .dashed { border-style: dashed; border-color: var(--line); }
+  .em { color: var(--accent-text); font-weight: 700; }
+</style></head>
+<body><div id="canvas">
+  <div class="box" id="browser" style="left:24px;top:28px;width:200px;height:64px">
+    <h3>브라우저</h3><p>React 19 · TypeScript</p></div>
+  <div class="box" id="caddy" style="left:390px;top:28px;width:220px;height:64px">
+    <h3>Caddy</h3><p>HTTPS 인증서 · 정적 파일</p></div>
+  <div class="legend" style="left:650px;top:36px;flex-direction:column;align-items:flex-start;gap:6px">
+    <span><i></i>항상 쓰는 경로</span>
+    <span><i class="dash"></i>서버가 여러 대일 때만 (없어도 동작)</span>
+  </div>
+
+  <div class="app back"></div>
+  <div class="app" id="app">
+    <h2>Spring Boot 앱 서버 × 2<span class="sub">같은 코드 두 대, 상태는 DB와 Redis에만 둠</span></h2>
+    <div class="box mod" style="left:18px;top:50px"><h3>주문 · 재고</h3><p>재고 차감: <span class="em">원자적 UPDATE</span> 한 문장<br>주문 상태 변경: 낙관적 락</p></div>
+    <div class="box mod" style="left:328px;top:50px"><h3>결제</h3><p>PG 호출은 <span class="em">트랜잭션 밖</span>에서<br>타임아웃은 실패가 아니라 UNKNOWN</p></div>
+    <div class="box mod" style="left:638px;top:50px"><h3>멱등 키</h3><p>Idempotency-Key + DB UNIQUE<br>같은 요청엔 저장된 응답을 돌려줌</p></div>
+    <div class="box mod" style="left:18px;top:148px"><h3>인증</h3><p>JWT + token_version<br>탈퇴·정지는 다음 요청부터 거부</p></div>
+    <div class="box mod" style="left:328px;top:148px"><h3>검색</h3><p>규칙 파서 + 단어 매칭<br>AI 키가 없어도 동작</p></div>
+    <div class="box mod" style="left:638px;top:148px"><h3>활동 로그</h3><p>메모리 큐 → 300ms 배치 INSERT<br>실패하면 버림 (주문을 막지 않음)</p></div>
+    <div class="box sched">
+      <h3>스케줄러<span class="sub">ShedLock으로 한 서버에서만</span></h3>
+      <span class="chip">만료 5초 → 재고 복구</span>
+      <span class="chip">대사 10초 → PG 조회로 확정</span>
+      <span class="chip">AI 태그 1분</span>
+      <span class="chip">등록 추천 매일 04시</span>
+    </div>
+  </div>
+
+  <div class="box store" id="mysql" style="left:24px;width:280px">
+    <h3>MySQL 8 <span class="tag">InnoDB</span></h3>
+    <p>상품 · 주문 · 결제 · 회원<br>멱등 키 UNIQUE · ShedLock 락<br>활동 로그</p></div>
+  <div class="box store dashed" id="redis" style="left:320px;width:210px">
+    <h3>Redis <span class="tag">선택</span></h3>
+    <p>캐시 무효화 Pub/Sub<br>요청 한도 카운터 (INCR)<br>장애 시 허용 · TTL 30초</p></div>
+  <div class="box store" id="pg" style="left:546px;width:210px">
+    <h3>가짜 PG</h3>
+    <p>승인 · 조회 · 환불<br>장애는 테스트에서 주입</p></div>
+  <div class="box store" id="gemini" style="left:772px;width:204px">
+    <h3>Gemini API</h3>
+    <p>상품 검색 태그 만들기<br>못 찾은 검색어 정리</p></div>
+</div>
+<script src="lines.js"></script>
+<script>
+whenReady(() => {
+  const r = id => document.getElementById(id).getBoundingClientRect();
+  const down = (to, o) => {
+    const a = r('app'), b = r(to);
+    connect(Object.assign({ from: 'app', to, fs: 'bottom', ts: 'top', ft: (b.left + b.width / 2 - a.left) / a.width }, o));
+  };
+  connect({ from: 'browser', to: 'caddy', fs: 'right', ts: 'left', label: 'JWT · Idempotency-Key', dy: -15 });
+  connect({ from: 'caddy', to: 'app', fs: 'bottom', ts: 'top', ft: .5, tt: (500 - 24) / 952, label: '헬스체크로 두 대에 분배', dx: 0 });
+  down('mysql', { label: 'JPA · Flyway' });
+  down('redis', { dash: true, label: '서버 여러 대일 때' });
+  down('pg', { color: 'accent', label: '트랜잭션 밖 HTTP' });
+  down('gemini', { label: '백그라운드 작업만' });
+});
+</script>
+</body></html>

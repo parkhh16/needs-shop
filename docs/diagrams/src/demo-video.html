@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko" data-single><head><meta charset="utf-8"><link rel="stylesheet" href="diagram.css">
+<style>
+  #canvas { height: 440px; border: 0; border-radius: 0; background: #0f0e0c; }
+  .shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; filter: blur(5px) saturate(.9); transform: scale(1.04); }
+  .scrim { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgb(15 14 12 / .78) 0%, rgb(15 14 12 / .62) 60%, rgb(15 14 12 / .5) 100%); }
+  .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; color: #fff; }
+  .play { width: 104px; height: 104px; border-radius: 50%; background: #e8590c; display: grid; place-items: center;
+          box-shadow: 0 10px 30px rgb(0 0 0 / .45), 0 0 0 8px rgb(255 255 255 / .14); }
+  .play svg { width: 40px; height: 40px; margin-left: 7px; }
+  h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; margin-top: 8px; text-shadow: 0 2px 12px rgb(0 0 0 / .5); }
+  .sub { font-size: 17px; font-weight: 600; color: rgb(255 255 255 / .85); }
+  .yt { position: absolute; left: 22px; top: 20px; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px;
+        border-radius: 999px; background: rgb(0 0 0 / .55); color: #fff; font-size: 14px; font-weight: 700; }
+  .yt i { width: 26px; height: 18px; border-radius: 5px; background: #ff0000; display: grid; place-items: center; }
+  .yt i::after { content: ''; border-left: 8px solid #fff; border-top: 5px solid transparent; border-bottom: 5px solid transparent; margin-left: 2px; }
+</style></head>
+<body><div id="canvas">
+  <img class="shot" src="../../design/shots/readme/home.light.png" alt="">
+  <div class="scrim"></div>
+  <div class="yt"><i></i>YouTube</div>
+  <div class="center">
+    <div class="play"><svg viewBox="0 0 24 24"><path d="M5 3.5v17l15-8.5z" fill="#fff"/></svg></div>
+    <h1>니즈샵 시연 영상</h1>
+    <div class="sub">눌러서 YouTube에서 보기</div>
+  </div>
+</div>
+<script src="lines.js"></script>
+<script>
+whenReady(async () => { await document.querySelector('.shot').decode(); });
+</script>
+</body></html>
