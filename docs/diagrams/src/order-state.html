@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="diagram.css">
+<style>
+  #canvas { height: 486px; }
+  .st { width: 190px; text-align: center; padding: 12px 10px; border-width: 2px; }
+  .st h3 { font-size: 15.5px; font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0; }
+  .st p { font-size: 13.5px; margin-top: 2px; }
+  .pending { border-color: var(--info); }
+  .pending h3 { color: var(--info); }
+  .paying { border: 2px dashed var(--unc); background: var(--unc-weak); }
+  .paying h3 { color: var(--unc); }
+  .paid { border-color: var(--good); background: var(--good-weak); }
+  .paid h3 { color: var(--good); }
+  .expired { border-color: var(--neutral); }
+  .expired h3 { color: var(--neutral); }
+  .cancelled { border-color: var(--bad); }
+  .cancelled h3 { color: var(--bad); }
+  .start { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: var(--text); }
+  .restock { display: inline-block; margin-top: 2px; font-size: 11.5px; font-weight: 700; padding: 0 6px; border-radius: 5px;
+             background: var(--accent-weak); color: var(--accent-text); }
+  .note { left: 690px; top: 352px; width: 286px; padding: 12px 14px; background: var(--unc-weak); border: 1.5px dashed var(--unc); }
+  .note h3 { font-size: 14.5px; color: var(--unc); margin-bottom: 4px; }
+  .note p { font-size: 13.5px; color: var(--text); line-height: 1.5; }
+</style></head>
+<body><div id="canvas">
+  <div class="start" id="start" style="left:26px;top:224px"></div>
+  <div class="box st pending" id="pending" style="left:150px;top:190px"><h3>PENDING_PAYMENT</h3><p>결제 대기 · TTL 10분</p></div>
+  <div class="box st paying" id="paying" style="left:435px;top:190px"><h3>PAYING</h3><p>결제 확인 중</p></div>
+  <div class="box st paid" id="paid" style="left:720px;top:190px"><h3>PAID</h3><p>결제 완료</p></div>
+  <div class="box st cancelled" id="cancelled" style="left:435px;top:28px"><h3>CANCELLED</h3><p>관리자 취소</p></div>
+  <div class="box st expired" id="expired" style="left:435px;top:384px"><h3>EXPIRED</h3><p>기한 만료</p></div>
+  <div class="box note">
+    <h3>PAYING은 대사로만 빠져나갑니다</h3>
+    <p>만료 스케줄러와 관리자 취소의 대상이 아닙니다. PG 응답이 없으면 대사 배치가 PG 조회로 확정합니다.</p>
+  </div>
+</div>
+<script src="lines.js"></script>
+<script>
+whenReady(() => {
+  const R = '<br><span class="restock">재고 복구</span>';
+  // 시작점을 PENDING_PAYMENT 가운데 높이에 맞춘다
+  const p = document.getElementById('pending'), cy = p.offsetTop + p.offsetHeight / 2;
+  document.getElementById('start').style.top = (cy - 9) + 'px';
+  connect({ from: 'start', to: 'pending', fs: 'right', ts: 'left' });
+  label('주문 생성', 90, cy - 17); label('재고 선점', 90, cy + 17);
+  connect({ from: 'pending', to: 'paying', fs: 'right', ts: 'left', ft: .3, tt: .3, label: '결제 시작', dy: -14 });
+  connect({ from: 'paying', to: 'pending', fs: 'left', ts: 'right', ft: .75, tt: .75, label: 'PG 거절<br>기한 안이면 재결제', dy: 26 });
+  connect({ from: 'paying', to: 'paid', fs: 'right', ts: 'left', label: 'PG 승인', dy: -14 });
+  connect({ from: 'pending', to: 'cancelled', fs: 'top', ts: 'left', label: '관리자 취소' + R, seg: 1 });
+  connect({ from: 'paid', to: 'cancelled', fs: 'top', ts: 'right', label: '관리자 취소<br>PG 환불 성공 후' + R, seg: 1 });
+  connect({ from: 'pending', to: 'expired', fs: 'bottom', ts: 'left', label: 'TTL 만료' + R, seg: 1 });
+  connect({ from: 'paying', to: 'expired', fs: 'bottom', ts: 'top', label: 'PG 거절 · 기한 지남' + R, dx: 0 });
+});
+</script>
+</body></html>

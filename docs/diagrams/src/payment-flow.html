@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="diagram.css">
+<style>
+  #canvas { height: 452px; }
+  .step { top: 28px; width: 296px; height: 178px; padding: 14px 16px; }
+  .step .no { font-size: 12.5px; font-weight: 800; color: var(--accent-text); letter-spacing: 0; }
+  .step h3 { font-size: 17px; margin: 2px 0 8px; }
+  .step p { font-size: 14px; line-height: 1.55; }
+  .step ul { list-style: none; display: grid; gap: 7px; font-size: 14px; }
+  .step li { display: flex; gap: 8px; align-items: center; color: var(--muted); }
+  .step li .pill { min-width: 62px; text-align: center; }
+  .recon { left: 352px; top: 262px; width: 624px; height: 104px; padding: 14px 18px;
+           background: var(--unc-weak); border: 1.5px dashed var(--unc); }
+  .recon h3 { color: var(--unc); font-size: 16px; margin-bottom: 5px; }
+  .recon p { font-size: 14px; color: var(--text); line-height: 1.55; }
+  .note { position: absolute; left: 24px; top: 396px; width: 952px; font-size: 14px; color: var(--muted); }
+  .note b { color: var(--unc); }
+</style></head>
+<body><div id="canvas">
+  <div class="box step" id="tx1" style="left:24px">
+    <div class="no">① 트랜잭션 1</div>
+    <h3>결제 시작을 먼저 기록</h3>
+    <p>주문 → <span class="pill unc">PAYING</span><br>결제 → <span class="pill neutral">REQUESTED</span> 저장 후 커밋<br>이후 서버가 죽어도 이 기록이 남음</p>
+  </div>
+  <div class="box step" id="pg" style="left:352px">
+    <div class="no">② 트랜잭션 밖</div>
+    <h3>PG에 승인 요청</h3>
+    <p>DB 커넥션을 쥐지 않고 HTTP 호출<br>PG가 느려져도 커넥션 풀이 마르지 않음<br>타임아웃 · 재시도는 여기서만</p>
+  </div>
+  <div class="box step" id="tx2" style="left:680px">
+    <div class="no">③ 트랜잭션 2</div>
+    <h3>결과 반영</h3>
+    <ul>
+      <li><span class="pill good">승인</span>주문 PAID</li>
+      <li><span class="pill bad">거절</span>재결제 대기 (기한 지나면 만료)</li>
+      <li id="unk"><span class="pill unc">응답 없음</span>UNKNOWN, 주문은 PAYING</li>
+    </ul>
+  </div>
+  <div class="box recon" id="recon">
+    <h3>대사 배치 · 10초마다, 한 서버에서만</h3>
+    <p>REQUESTED · UNKNOWN으로 남은 결제를 PG에 <b>결제 키로 조회</b>해서 승인/거절로 확정<br>PG도 응답이 없으면 다음 주기에 다시 조회</p>
+  </div>
+  <div class="note"><b>PAYING 주문은 만료 스케줄러도 관리자 취소도 건드리지 않습니다.</b> 결과를 모르는 채 재고를 풀면 돈만 빠진 주문이 생기기 때문입니다.</div>
+</div>
+<script src="lines.js"></script>
+<script>
+whenReady(() => {
+  connect({ from: 'tx1', to: 'pg', fs: 'right', ts: 'left' });
+  connect({ from: 'pg', to: 'tx2', fs: 'right', ts: 'left' });
+  connect({ from: 'tx2', to: 'recon', fs: 'bottom', ts: 'top', ft: .5, tt: (828 - 352) / 624, color: 'unc', dash: true, label: '응답 없음' });
+  connect({ from: 'recon', to: 'pg', fs: 'top', ts: 'bottom', ft: (500 - 352) / 624, tt: .5, color: 'unc', label: '결제 키로 조회' });
+  connect({ from: 'tx1', to: 'recon', fs: 'bottom', ts: 'left', ft: .5, color: 'unc', dash: true, label: 'TX2 전에 서버가 죽으면', seg: 1, dy: -14 });
+});
+</script>
+</body></html>

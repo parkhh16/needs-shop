@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="diagram.css">
+<style>
+  #canvas { height: 900px; }
+  .t { position: absolute; width: 290px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; overflow: hidden; }
+  .t header { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px 9px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  .t header b { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; }
+  .t header span { font-size: 13px; color: var(--muted); font-weight: 600; }
+  .t.core header { background: var(--accent-weak); }
+  .t.core header b { color: var(--accent-text); }
+  .r { display: flex; align-items: center; gap: 7px; height: 27px; padding: 0 12px; font-size: 13.5px; border-top: 1px solid var(--border); }
+  .r:first-of-type { border-top: 0; }
+  .r .k { width: 26px; flex: none; font-size: 10.5px; font-weight: 800; text-align: center; border-radius: 4px; padding: 1px 0; letter-spacing: 0; }
+  .k.pk { background: var(--accent-weak); color: var(--accent-text); }
+  .k.fk { background: var(--info-weak); color: var(--info); }
+  .k.uk { background: var(--unc-weak); color: var(--unc); }
+  .r .n { font-size: 14px; font-weight: 500; letter-spacing: 0; white-space: nowrap; }
+  .r .d { margin-left: auto; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+  .r .d.em { color: var(--accent-text); font-weight: 700; }
+  .t .rows { padding: 2px 0 3px; }
+  .mini { position: absolute; width: 290px; padding: 10px 14px; border: 1.5px dashed var(--border); border-radius: 12px; }
+  .mini b { font-size: 15px; font-weight: 800; }
+  .mini span { font-size: 12.5px; color: var(--muted); font-weight: 600; margin-left: 6px; }
+  .mini p { font-size: 13.5px; color: var(--muted); margin-top: 3px; }
+</style></head>
+<body><div id="canvas">
+<!-- 1열 -->
+<div class="t" id="users" style="left:24px;top:24px"><header><b>users</b><span>회원</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k uk">UK</i><span class="n">login_id</span><span class="d">탈퇴 시 NULL</span></div>
+  <div class="r"><i class="k uk">UK</i><span class="n">email</span></div>
+  <div class="r"><i class="k"></i><span class="n">password</span><span class="d">BCrypt</span></div>
+  <div class="r"><i class="k"></i><span class="n">name, role</span><span class="d">USER · ADMIN</span></div>
+  <div class="r"><i class="k"></i><span class="n">status</span><span class="d">활성 · 정지 · 탈퇴</span></div>
+  <div class="r"><i class="k"></i><span class="n">token_version</span><span class="d em">올리면 기존 JWT 거부</span></div>
+  <div class="r"><i class="k"></i><span class="n">failed_login_count</span><span class="d">5회 실패 시 잠금</span></div>
+  <div class="r"><i class="k"></i><span class="n">locked_until</span></div>
+</div></div>
+<div class="t" id="idem" style="left:24px;top:348px"><header><b>idempotency_record</b><span>멱등 키</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k uk">UK</i><span class="n">user_id, idempotency_key</span></div>
+  <div class="r"><i class="k"></i><span class="n">request_hash</span><span class="d">키는 같고 내용이 다르면 거부</span></div>
+  <div class="r"><i class="k"></i><span class="n">status</span><span class="d">IN_PROGRESS → COMPLETED</span></div>
+  <div class="r"><i class="k"></i><span class="n">response_body</span><span class="d em">재요청엔 저장된 응답</span></div>
+</div></div>
+<div class="t" id="log" style="left:24px;top:564px"><header><b>activity_log</b><span>활동 로그</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k"></i><span class="n">user_id</span><span class="d">비로그인은 NULL</span></div>
+  <div class="r"><i class="k"></i><span class="n">event_type</span></div>
+  <div class="r"><i class="k"></i><span class="n">method, target</span></div>
+  <div class="r"><i class="k"></i><span class="n">status_code, latency_ms</span></div>
+  <div class="r"><i class="k"></i><span class="n">request_id</span><span class="d">traceId</span></div>
+  <div class="r"><i class="k"></i><span class="n">detail</span><span class="d">JSON</span></div>
+</div></div>
+
+<!-- 2열 -->
+<div class="t core" id="orders" style="left:355px;top:24px"><header><b>orders</b><span>주문</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k uk">UK</i><span class="n">order_no</span></div>
+  <div class="r"><i class="k"></i><span class="n">user_id</span><span class="d">인덱스 (user_id, id)</span></div>
+  <div class="r"><i class="k"></i><span class="n">status</span><span class="d">상태 머신</span></div>
+  <div class="r"><i class="k"></i><span class="n">total_amount</span></div>
+  <div class="r"><i class="k"></i><span class="n">expires_at</span><span class="d">재고 선점 기한</span></div>
+  <div class="r"><i class="k"></i><span class="n">version</span><span class="d em">낙관적 락</span></div>
+</div></div>
+<div class="t core" id="item" style="left:355px;top:304px"><header><b>order_item</b><span>주문 상품</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k fk">FK</i><span class="n">order_id</span></div>
+  <div class="r"><i class="k"></i><span class="n">product_id</span><span class="d">FK 없이 id만</span></div>
+  <div class="r"><i class="k"></i><span class="n">product_name, unit_price</span><span class="d em">스냅샷</span></div>
+  <div class="r"><i class="k"></i><span class="n">quantity</span></div>
+</div></div>
+<div class="mini" style="left:355px;top:540px"><b>shedlock</b><span>스케줄러 락 · 관계 없음</span>
+  <p>name PK, lock_until, locked_at, locked_by</p></div>
+<div class="mini" style="left:355px;top:620px"><b>demand_report</b><span>등록 추천 · 관계 없음</span>
+  <p>id PK, days, failed_searches, content(JSON)</p></div>
+
+<!-- 3열 -->
+<div class="t core" id="payment" style="left:686px;top:24px"><header><b>payment</b><span>결제 (시도마다 한 행)</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k"></i><span class="n">order_id</span></div>
+  <div class="r"><i class="k uk">UK</i><span class="n">payment_key</span><span class="d em">PG 멱등 키</span></div>
+  <div class="r"><i class="k"></i><span class="n">amount</span></div>
+  <div class="r"><i class="k"></i><span class="n">status</span><span class="d">UNKNOWN은 대사가 확정</span></div>
+  <div class="r"><i class="k"></i><span class="n">pg_transaction_id</span></div>
+  <div class="r"><i class="k"></i><span class="n">version</span><span class="d">낙관적 락</span></div>
+</div></div>
+<div class="t core" id="product" style="left:686px;top:304px"><header><b>product</b><span>상품</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k"></i><span class="n">name, category, sub_category</span></div>
+  <div class="r"><i class="k"></i><span class="n">price, original_price</span><span class="d">할인 전 가격</span></div>
+  <div class="r"><i class="k"></i><span class="n">stock</span><span class="d em">원자적 UPDATE로만 증감</span></div>
+  <div class="r"><i class="k"></i><span class="n">sold_count</span></div>
+  <div class="r"><i class="k"></i><span class="n">version</span><span class="d">낙관적 락 비교용</span></div>
+  <div class="r"><i class="k"></i><span class="n">per_user_limit</span><span class="d">1인 구매 제한</span></div>
+  <div class="r"><i class="k"></i><span class="n">active</span><span class="d">삭제 대신 판매 중지</span></div>
+  <div class="r"><i class="k"></i><span class="n">specs, images</span><span class="d">JSON 문자열</span></div>
+  <div class="r"><i class="k"></i><span class="n">search_tags</span><span class="d">AI 태그</span></div>
+  <div class="r"><i class="k"></i><span class="n">review_count, rating_sum</span></div>
+</div></div>
+<div class="t" id="review" style="left:686px;top:704px"><header><b>product_review</b><span>후기 (샘플 데이터)</span></header><div class="rows">
+  <div class="r"><i class="k pk">PK</i><span class="n">id</span></div>
+  <div class="r"><i class="k fk">FK</i><span class="n">product_id</span></div>
+  <div class="r"><i class="k"></i><span class="n">rating</span><span class="d">1~5 CHECK</span></div>
+  <div class="r"><i class="k"></i><span class="n">body, nickname</span></div>
+</div></div>
+
+<div class="legend" id="legend" style="left:24px;top:860px">
+  <span><i></i>FK 제약</span>
+  <span><i class="dash"></i>FK 없이 id로 참조</span>
+  <span><b style="color:var(--text)">1 · N</b> 한 행에 여러 행</span>
+  <span>created_at 같은 시각 컬럼은 생략</span>
+</div>
+</div>
+<script src="lines.js"></script>
+<script>
+whenReady(() => {
+  const el = id => document.getElementById(id);
+  // 카드 높이에 맞춰 세로 위치를 다시 잡는다 (간격 32px)
+  const stack = (ids, gap = 32) => { let y = el(ids[0]).offsetTop; for (const id of ids) { el(id).style.top = y + 'px'; y += el(id).offsetHeight + gap; } return y; };
+  const minis = document.querySelectorAll('.mini');
+  const y1 = stack(['users', 'idem', 'log']);
+  stack(['orders', 'item']);
+  // order_item과 product의 윗변을 맞춰 가로선 하나로 잇는다
+  el('product').style.top = el('item').offsetTop + 'px';
+  el('payment').style.top = el('orders').offsetTop + 'px';
+  const y3 = stack(['product', 'review']);
+  let y = el('item').offsetTop + el('item').offsetHeight + 32;
+  for (const m of minis) { m.style.top = y + 'px'; y += m.offsetHeight + 14; }
+  const bottom = Math.max(y1, y3, y + 18);
+  el('legend').style.top = (bottom - 8) + 'px';
+  document.getElementById('canvas').style.height = (bottom + 30) + 'px';
+
+  const at = (id, py) => { const e = el(id); return (py - e.offsetTop) / e.offsetHeight; };
+  const hy = el('orders').offsetTop + 22;           // 헤더 높이에서 가로로 잇는다
+  connect({ from: 'users', to: 'orders', fs: 'right', ts: 'left', ft: at('users', hy), tt: at('orders', hy), arrow: false, dash: true, ends: ['1', 'N'] });
+  connect({ from: 'orders', to: 'payment', fs: 'right', ts: 'left', ft: at('orders', hy), tt: at('payment', hy), arrow: false, dash: true, ends: ['1', 'N'] });
+  connect({ from: 'orders', to: 'item', fs: 'bottom', ts: 'top', arrow: false, ends: ['1', 'N'] });
+  const iy = el('item').offsetTop + 22;
+  connect({ from: 'item', to: 'product', fs: 'right', ts: 'left', ft: at('item', iy), tt: at('product', iy), arrow: false, dash: true, ends: ['N', '1'] });
+  connect({ from: 'product', to: 'review', fs: 'bottom', ts: 'top', arrow: false, ends: ['1', 'N'] });
+  connect({ from: 'users', to: 'idem', fs: 'bottom', ts: 'top', arrow: false, dash: true, ends: ['1', 'N'] });
+  // users → activity_log: 1열과 2열 사이 빈 칸으로 돌아간다
+  const uy = el('users').offsetTop + el('users').offsetHeight - 30, ly = el('log').offsetTop + 22;
+  connect({ from: 'users', to: 'log', fs: 'right', ts: 'right', ft: at('users', uy), tt: at('log', ly), mid: 336, arrow: false, dash: true, ends: ['1', 'N'] });
+});
+</script>
+</body></html>
