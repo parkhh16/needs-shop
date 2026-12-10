@@ -104,3 +104,11 @@ tasks.register('searchEval', Test) {
     }
     systemProperty 'search.eval.label', project.findProperty('label') ?: 'latest'
 }
+
+// 이미지 빌드(backend/Dockerfile)용: 소스 없이 bootJar에 필요한 jar를 모두 받아 둔다.
+// ./gradlew dependencies는 POM만 받아서, 소스가 바뀐 빌드마다 bootJar가 Maven Central에서 jar 112개를 다시 받았다 (CI에서 429)
+tasks.register('resolveBuildDependencies') {
+    description = 'bootJar에 필요한 의존성 jar를 미리 받는다 (Docker 의존성 레이어용)'
+    def needed = [configurations.compileClasspath, configurations.annotationProcessor, configurations.productionRuntimeClasspath]
+    doLast { needed.each { it.files } }
+}

@@ -1,12 +1,13 @@
 # 앱 이미지. 테스트는 CI와 ./gradlew test가 맡고, 이미지는 실행 파일만 만든다
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /app
-# 빌드 설정을 먼저 복사해 의존성을 받아 두면, 소스만 바뀐 빌드는 이 레이어를 재사용한다
+# 빌드 설정을 먼저 복사해 의존성 jar까지 받아 두면, 소스만 바뀐 빌드는 이 레이어를 재사용한다
 COPY gradlew settings.gradle build.gradle ./
 COPY gradle gradle
-RUN chmod +x gradlew && ./gradlew dependencies --no-daemon -q > /dev/null
+RUN chmod +x gradlew && ./gradlew resolveBuildDependencies --no-daemon -q
 COPY src src
-RUN ./gradlew bootJar -x test --no-daemon
+# --offline: 의존성은 위 레이어에 다 있어야 한다. 빠진 게 있으면 Maven Central에 몰래 가지 않고 여기서 실패한다
+RUN ./gradlew bootJar -x test --no-daemon --offline
 
 FROM eclipse-temurin:21-jre
 # 컨테이너 헬스체크(readiness)용 curl
