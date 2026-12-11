@@ -81,7 +81,7 @@ ADMIN_PASSWORD=<.env의 값> ./smoke-test.sh   # https://localhost 기준
 5. (`ADMIN_PASSWORD`를 주면) **서버 간 캐시 무효화**: `/api/me` 6번으로 두 서버 캐시를 채우고 관리자가 회원을 정지하면, 이어지는 6번이 모두 403. 전파가 없으면 절반은 200
 6. **요청 한도 공유**: 같은 IP로 로그인 25번을 보내면 한도(분당 20)를 넘는 순간부터 429. 서버마다 따로 세면 25번 모두 통과. 이 단계 때문에 실행한 IP는 1분 동안 로그인이 막힙니다
 
-CI의 `server-env` 작업이 모든 PR과 `main` push에서 이 과정(이미지 빌드 → compose 기동 → 스모크 테스트)을 그대로 실행합니다.
+CI의 `server-env` 작업이 모든 PR과 `main` push에서 이 과정(이미지 빌드 → compose 기동 → 스모크 테스트)을 그대로 실행합니다. 이때만 [`docker-compose.ci.yml`](../deploy/docker-compose.ci.yml)을 겹쳐 앱 이미지 빌드 레이어를 GitHub Actions 캐시에 저장합니다. 빌드 설정(`build.gradle`, `gradle/`)이 그대로면 의존성 jar가 든 레이어를 캐시에서 꺼내 Maven Central에 가지 않습니다 (캐시 없이 매번 받다가 429로 실패한 적이 있습니다).
 
 ## 클라우드 서버에 올리기
 
